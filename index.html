@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ApexOracle | Algo-Trading Hub</title>
+    <style>
+        :root {
+            --bg-dark: #08080c;
+            --panel-bg: rgba(20, 20, 30, 0.7);
+            --border-color: rgba(56, 189, 248, 0.1);
+            --accent-blue: #38bdf8;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            --crypto-green: #10b981;
+            --crypto-red: #ef4444;
+            --crypto-orange: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body {
+            background-color: var(--bg-dark);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.06) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.04) 0px, transparent 50%);
+            color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column;
+        }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center; padding: 20px 40px;
+            background: rgba(8, 8, 12, 0.8); border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .logo-area { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.3rem; letter-spacing: -0.02em; }
+        .logo-area span { color: var(--accent-blue); }
+        .nav-badge { background: rgba(56, 189, 248, 0.1); border: 1px solid var(--border-color); color: var(--accent-blue); padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; }
+
+        .workspace {
+            flex: 1; display: grid; grid-template-columns: 1fr 1.2fr; gap: 30px;
+            max-width: 1300px; width: 100%; margin: 0 auto; padding: 40px 20px; align-items: start;
+        }
+
+        @media (max-width: 950px) { .workspace { grid-template-columns: 1fr; } }
+
+        .control-card { background: var(--panel-bg); backdrop-filter: blur(16px); border: 1px solid var(--border-color); border-radius: 24px; padding: 30px; box-shadow: 0 20px 40px -15px rgba(0,0,0,0.5); }
+        .card-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 20px; text-align: left; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .input-group { display: flex; flex-direction: column; gap: 6px; text-align: left; margin-bottom: 16px; }
+        label { font-size: 0.85rem; font-weight: 600; color: var(--text-main); }
+        input, select { background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); padding: 14px; border-radius: 12px; color: #fff; font-size: 1rem; width: 100%; }
+        input:focus, select:focus { outline: none; border-color: var(--accent-blue); }
+        
+        .action-btn { background: var(--accent-blue); color: var(--bg-dark); border: none; padding: 14px; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; width: 100%; text-transform: uppercase; margin-top: 10px; letter-spacing: 0.05em; transition: all 0.2s; }
+        .action-btn:hover { background: #fff; transform: translateY(-1px); }
+
+        .display-container { display: flex; flex-direction: column; gap: 20px; }
+        .stats-card { background: var(--panel-bg); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 24px; padding: 24px; text-align: left; }
+        
+        .price-badge-row { display: flex; gap: 15px; margin-bottom: 20px; }
+        .mini-badge { flex: 1; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); padding: 12px; border-radius: 14px; }
+        .mini-title { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+        .mini-val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; color: #fff; }
+
+        .signal-box { text-align: center; padding: 30px 20px; border-radius: 20px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.03); margin-top: 10px; }
+        .signal-action { font-size: 3rem; font-weight: 900; color: var(--text-muted); letter-spacing: -0.03em; text-transform: uppercase; line-height: 1; }
+        .signal-explanation { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; margin-top: 12px; max-width: 400px; margin-left: auto; margin-right: auto; }
+
+        .portfolio-value { font-size: 2.2rem; font-weight: 800; color: var(--accent-blue); margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">Apex<span>Oracle</span></div>
+        <div class="nav-badge">Quantitative Index Engine</div>
+    </header>
+
+    <div class="workspace">
+        <div class="control-card">
+            <h2 class="card-title">Asset Parameter Matrix</h2>
+            <form id="oracle-form" onsubmit="calculateMarketInference(event)">
+                <div class="input-group">
+                    <label>Select Cryptocurrency Asset</label>
+                    <select id="asset-type" onchange="updateLiveTickerMetrics()">
+                        <option value="BTC">Bitcoin (BTC)</option>
+                        <option value="ETH">Ethereum (ETH)</option>
+                        <option value="SOL">Solana (SOL)</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Your Holding Amount (Tokens)</label>
+                    <input type="number" step="0.00001" id="holding-amount" placeholder="e.g. 0.45" required min="0">
+                </div>
+                <button type="submit" class="action-btn">Analyze Position Matrix</button>
+            </form>
+        </div>
+
+        <div class="display-container">
+            <div class="stats-card">
+                <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em;">Calculated Portfolio Liquidation Value</div>
+                <div class="portfolio-value" id="fiat-value">$0.00</div>
+                
+                <div class="price-badge-row" style="margin-top: 20px;">
+                    <div class="mini-badge">
+                        <div class="mini-title">Index Market Price</div>
+                        <div class="mini-val" id="ticker-price">$67,450</div>
+                    </div>
+                    <div class="mini-badge">
+                        <div class="mini-title">24h Moving Avg</div>
+                        <div class="mini-val" id="ticker-ma">$62,100</div>
+                    </div>
+                    <div class="mini-badge">
+                        <div class="mini-title">Market Sentiment</div>
+                        <div class="mini-val" id="ticker-state" style="color: var(--crypto-green);">Bullish Expansion</div>
+                    </div>
+                </div>
+
+                <div class="signal-box">
+                    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.05em; margin-bottom: 8px;">Algorithmic System Recommendation</div>
+                    <div class="signal-action" id="signal-output">Awaiting Data</div>
+                    <p class="signal-explanation" id="explanation-output">Submit your holding parameters to execute technical indicators against live standard moving variance layers.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        const marketDatabase = {
+            BTC: { price: 67450, movingAvg: 62100, momentum: "Overbought Extension" },
+            ETH: { price: 3480, movingAvg: 3620, momentum: "Oversold Compression" },
+            SOL: { price: 142, movingAvg: 141, momentum: "Mean Equilibrium" }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateLiveTickerMetrics();
+        });
+
+        function updateLiveTickerMetrics() {
+            const selectedAsset = document.getElementById('asset-type').value;
+            const data = marketDatabase[selectedAsset];
+
+            document.getElementById('ticker-price').innerText = `$${data.price.toLocaleString()}`;
+            document.getElementById('ticker-ma').innerText = `$${data.movingAvg.toLocaleString()}`;
+            
+            const stateLabel = document.getElementById('ticker-state');
+            stateLabel.innerText = data.momentum;
+
+            if(data.price > data.movingAvg) {
+                stateLabel.style.color = "var(--crypto-green)";
+            } else if (data.price < data.movingAvg) {
+                stateLabel.style.color = "var(--crypto-red)";
+            } else {
+                stateLabel.style.color = "var(--crypto-orange)";
+            }
+        }
+
+        function calculateMarketInference(event) {
+            event.preventDefault();
+
+            const token = document.getElementById('asset-type').value;
+            const amount = parseFloat(document.getElementById('holding-amount').value);
+            const market = marketDatabase[token];
+
+            const absoluteValue = amount * market.price;
+            document.getElementById('fiat-value').innerText = `$${absoluteValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+
+            const structuralDeviation = (market.price - market.movingAvg) / market.movingAvg;
+            const actionLabel = document.getElementById('signal-output');
+            const explanationLabel = document.getElementById('explanation-output');
+
+            if (structuralDeviation > 0.05) {
+                actionLabel.innerText = "STRATEGIC SELL";
+                actionLabel.style.color = "var(--crypto-red)";
+                explanationLabel.innerText = `The current price of ${token} ($${market.price.toLocaleString()}) is stretching significantly above its 24h Moving Average baseline ($${market.movingAvg.toLocaleString()}). Indicators flag an overbought condition. Realize profile gains before mean-reversion trends occur.`;
+            } else if (structuralDeviation < -0.03) {
+                actionLabel.innerText = "ACCUMULATE BUY";
+                actionLabel.style.color = "var(--crypto-green)";
+                explanationLabel.innerText = `The market valuation of ${token} shows an oversold compression pattern, trading beneath the moving average value line. Risk metrics indicate a favorable long-term accumulation entry window wrapper.`;
+            } else {
+                actionLabel.innerText = "TACTICAL HOLD";
+                actionLabel.style.color = "var(--crypto-orange)";
+                explanationLabel.innerText = `Asset index parameters are currently consolidating around market equilibrium models. Volatility profiles remain low. Maintain active positions and withhold capitalization updates until structural breakout vectors occur.`;
+            }
+        }
+    </script>
+</body>
+</html>
